@@ -551,7 +551,7 @@ class _PermissionsManagementModalState extends State<PermissionsManagementModal>
                 )
               : const Icon(Icons.save_outlined, color: Colors.white),
           label: Text(
-            _isSaving ? 'SALVANDO NO MYSQL...' : 'SALVAR PERMISSÕES NO BANCO',
+            _isSaving ? 'SALVANDO...' : 'SALVAR PERMISSÕES',
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,

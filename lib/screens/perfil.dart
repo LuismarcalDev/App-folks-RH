@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/user_profile.dart';
 import '../routes/app_routes.dart';
+import '../services/funcionario_service.dart';
+import '../services/push_notification_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/custom_badges.dart';
 import '../widgets/edit_profile_modal.dart';
-import 'funcionarios.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({super.key});
@@ -29,28 +30,53 @@ class _PerfilScreenState extends State<PerfilScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => EditProfileModal(
         profile: _profile,
-        onProfileSaved: (updatedProfile) {
-          setState(() {
-            _profile = updatedProfile;
-            UserSession.setCurrent(updatedProfile);
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Dados do perfil atualizados com sucesso!'),
-              backgroundColor: AppColors.primaryNavy,
-              duration: Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+        onProfileSaved: (updatedProfile) async {
+          final id = _profile.id;
+          if (id != null && id > 0) {
+            final saved = await FuncionarioService.atualizarPerfil(
+              userId: id,
+              nome: updatedProfile.name,
+              email: updatedProfile.email,
+              telefone: updatedProfile.phone,
+              funcaoNome: _profile.isAdmin ? updatedProfile.role : null,
+              avatarChoice: updatedProfile.avatarChoice,
+              bio: updatedProfile.bio,
+            );
+            if (!mounted) return;
+            if (saved != null) {
+              setState(() => _profile = saved);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Dados do perfil atualizados com sucesso!'),
+                  backgroundColor: AppColors.successGreen,
+                  duration: Duration(seconds: 2),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    FuncionarioService.lastError ?? 'Não foi possível salvar os dados do perfil.',
+                  ),
+                  backgroundColor: Colors.redAccent.shade700,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+          } else {
+            setState(() {
+              _profile = updatedProfile;
+              UserSession.setCurrent(updatedProfile);
+            });
+          }
         },
       ),
     );
   }
 
   void _openFuncionariosScreen() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const FuncionariosScreen()),
-    ).then((_) {
+    Navigator.of(context).pushNamed(AppRoute.funcionarios.path).then((_) {
       if (mounted) {
         setState(() {
           _profile = UserSession.current;
@@ -82,10 +108,11 @@ class _PerfilScreenState extends State<PerfilScreen> {
             child: const Text('CANCELAR', style: TextStyle(color: Colors.white70)),
           ),
           ElevatedButton(
-            onPressed: () {
-              UserSession.logout();
-              Navigator.of(ctx).pop();
-              Navigator.of(context).pushNamedAndRemoveUntil(
+            onPressed: () async {
+              PushNotificationService.parar();
+              await UserSession.logout();
+              if (!mounted) return;
+              Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
                 AppRoute.login.path,
                 (route) => false,
               );
@@ -295,9 +322,13 @@ class _PerfilScreenState extends State<PerfilScreen> {
                     children: [
                       _buildPermChip('Clientes', _profile.permissions.clientes),
                       _buildPermChip('Tarefas', _profile.permissions.tarefas),
+                      _buildPermChip('Desempenho', _profile.permissions.verDesempenho),
                       _buildPermChip('Notificações', _profile.permissions.notificacoes),
                       _buildPermChip('Funcionários', _profile.permissions.funcionarios),
                       _buildPermChip('Criar Tarefas', _profile.permissions.criarTarefas),
+                      _buildPermChip('Editar Tarefas', _profile.permissions.editarTarefas),
+                      _buildPermChip('Excluir Tarefas', _profile.permissions.excluirTarefas),
+                      _buildPermChip('Alterar Status', _profile.permissions.alterarStatus),
                     ],
                   ),
                 ],
@@ -324,7 +355,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
               _buildSettingTile(
                 icon: Icons.admin_panel_settings,
                 title: 'Gestão de Funcionários & Permissões',
-                subtitle: 'Gerenciar cargos e permissões de usuários no MySQL',
+                subtitle: 'Gerenciar cargos e permissões de usuários',
                 onTap: _openFuncionariosScreen,
               ),
 

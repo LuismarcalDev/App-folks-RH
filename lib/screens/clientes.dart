@@ -153,6 +153,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
       child: Scaffold(
         backgroundColor: AppColors.bgMain,
         appBar: AppBar(
+          automaticallyImplyLeading: false,
           backgroundColor: AppColors.bgMain,
           surfaceTintColor: Colors.transparent,
           elevation: 0,

@@ -53,13 +53,19 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (profile != null) {
-      Navigator.of(context).pushReplacementNamed(AppRoute.dashboard.path);
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoute.dashboard.path,
+        (route) => false,
+      );
     } else {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Login ou senha incorretos. Verifique suas credenciais.'),
-          backgroundColor: Color(0xFF1B2A6B),
+        SnackBar(
+          content: Text(
+            AuthService.lastError ??
+                'Login ou senha incorretos. Verifique suas credenciais.',
+          ),
+          backgroundColor: const Color(0xFF1B2A6B),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -85,11 +91,9 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
-              child: Transform.translate(
-                offset: const Offset(0, -30),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
+              child: Form(
+                key: _formKey,
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -198,7 +202,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ],
-                  ),
                 ),
               ),
             ),

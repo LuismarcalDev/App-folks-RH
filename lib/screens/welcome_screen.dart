@@ -37,9 +37,9 @@ class WelcomeScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Logos na parte superior
+                      // Logos centralizados mais próximos do meio
                       Transform.translate(
-                        offset: const Offset(0, -73),
+                        offset: const Offset(0, -10),
                         child: Column(
                           children: [
                             // Logo laranja

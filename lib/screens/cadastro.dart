@@ -71,8 +71,17 @@ class _CadastroScreenState extends State<CadastroScreen> {
     return null;
   }
 
-  String? _validateAuthCode(String? value) =>
-      (value == null || value.trim().isEmpty) ? 'Informe o código de autenticação' : null;
+  static const String _codigoEmpresa = '293570';
+
+  String? _validateAuthCode(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Informe o código de autenticação';
+    }
+    if (value.trim() != _codigoEmpresa) {
+      return 'Código de autenticação inválido';
+    }
+    return null;
+  }
 
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'Informe sua senha';
@@ -115,15 +124,26 @@ class _CadastroScreenState extends State<CadastroScreen> {
     setState(() => _isLoading = true);
 
     final fn = _selectedFunction!;
+    const permissoesBasicas = UserPermissions(
+      clientes: true,
+      tarefas: true,
+      notificacoes: true,
+      funcionarios: false,
+      criarTarefas: false,
+      editarTarefas: false,
+      excluirTarefas: false,
+      alterarStatus: true,
+      verDesempenho: false,
+    );
     final created = await AuthService.cadastrar(
       nome: _nameController.text.trim(),
       email: _emailController.text.trim(),
       senha: _passwordController.text.trim(),
-      tipo: fn.tipo,
+      tipo: 'assistente',
       funcaoNome: fn.nome,
       departamento: fn.departamento,
       codigoUtilizado: _authCodeController.text.trim(),
-      permissions: fn.permissions,
+      permissions: permissoesBasicas,
     );
 
     if (!mounted) return;
@@ -137,11 +157,17 @@ class _CadastroScreenState extends State<CadastroScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      Navigator.of(context).pushReplacementNamed(AppRoute.dashboard.path);
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoute.dashboard.path,
+        (route) => false,
+      );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Erro ao realizar cadastro no servidor. Verifique os dados.'),
+        SnackBar(
+          content: Text(
+            AuthService.lastError ??
+                'Erro ao realizar cadastro. Verifique os dados informados.',
+          ),
           backgroundColor: Colors.redAccent,
           behavior: SnackBarBehavior.floating,
         ),

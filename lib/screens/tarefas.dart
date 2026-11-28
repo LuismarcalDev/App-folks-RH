@@ -297,7 +297,7 @@ class _TarefasScreenState extends State<TarefasScreen> {
               Icon(Icons.error_outline, color: Colors.white, size: 18),
               SizedBox(width: 8),
               Expanded(
-                child: Text('Erro ao excluir tarefa do banco.'),
+                child: Text('Não foi possível excluir a tarefa.'),
               ),
             ],
           ),
@@ -376,7 +376,7 @@ class _TarefasScreenState extends State<TarefasScreen> {
                         const SizedBox(width: 8),
                         IconButton(
                           onPressed: _carregarTarefasDoBanco,
-                          tooltip: 'Atualizar do Banco de Dados',
+                          tooltip: 'Atualizar tarefas',
                           icon: _isLoading
                               ? const SizedBox(
                                   width: 14,
@@ -392,39 +392,34 @@ class _TarefasScreenState extends State<TarefasScreen> {
                         ),
                       ],
                     ),
-                    InkWell(
-                      onTap: _openCreateTask,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: perms.criarTarefas ? AppColors.primaryNavy : AppColors.bgCard,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: perms.criarTarefas ? AppColors.borderStrong : AppColors.borderSubtle,
+                    if (perms.criarTarefas)
+                      InkWell(
+                        onTap: _openCreateTask,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryNavy,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.borderStrong),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.add, color: Colors.white, size: 16),
+                              SizedBox(width: 4),
+                              Text(
+                                'Nova Tarefa',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              perms.criarTarefas ? Icons.add : Icons.lock_outline,
-                              color: perms.criarTarefas ? Colors.white : Colors.white54,
-                              size: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Nova Tarefa',
-                              style: TextStyle(
-                                color: perms.criarTarefas ? Colors.white : Colors.white54,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

@@ -285,12 +285,18 @@ class _EditProfileModalState extends State<EditProfileModal> {
               ),
               const SizedBox(height: 14),
 
-              // --- CARGO / FUNÇÃO ---
+              // --- CARGO / FUNÇÃO (somente admin pode editar diretamente) ---
               TextFormField(
                 controller: _roleController,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                readOnly: !widget.profile.isAdmin,
+                style: TextStyle(
+                  color: widget.profile.isAdmin ? Colors.white : Colors.white54,
+                  fontSize: 14,
+                ),
                 decoration: _inputDecoration(
-                  label: 'Cargo / Função',
+                  label: widget.profile.isAdmin
+                      ? 'Cargo / Função'
+                      : 'Cargo / Função (gerenciado pelo RH)',
                   prefixIcon: Icons.badge_outlined,
                   hintText: 'Ex: Gestor de Recursos Humanos',
                 ),
@@ -300,9 +306,15 @@ class _EditProfileModalState extends State<EditProfileModal> {
               // --- DEPARTAMENTO ---
               TextFormField(
                 controller: _departmentController,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                readOnly: !widget.profile.isAdmin,
+                style: TextStyle(
+                  color: widget.profile.isAdmin ? Colors.white : Colors.white54,
+                  fontSize: 14,
+                ),
                 decoration: _inputDecoration(
-                  label: 'Departamento / Unidade',
+                  label: widget.profile.isAdmin
+                      ? 'Departamento / Unidade'
+                      : 'Departamento / Unidade (gerenciado pelo RH)',
                   prefixIcon: Icons.business_outlined,
                   hintText: 'Ex: Folks RH - Recrutamento & Seleção',
                 ),

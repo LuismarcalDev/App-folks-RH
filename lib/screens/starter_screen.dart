@@ -26,22 +26,22 @@ class _StarterScreenState extends State<StarterScreen>
       duration: const Duration(milliseconds: 3800),
     );
 
-    // A logo fica parada no centro e depois sobe.
+    // A logo fica parada no centro e depois sobe suavemente para a posição final.
     _logoPosition = Tween<double>(
       begin: 0,
-      end: -235,
+      end: -180,
     ).animate(
       CurvedAnimation(
         parent: _controller,
         curve: const Interval(
-          0.65,
-          1.00,
+          0.55,
+          0.95,
           curve: Curves.easeInOutCubic,
         ),
       ),
     );
 
-    // Nome, texto e botões aparecem juntos.
+    // Nome, texto e botões aparecem apenas depois que a logo sobe (sem sobreposição).
     _textOpacity = Tween<double>(
       begin: 0,
       end: 1,
@@ -49,8 +49,8 @@ class _StarterScreenState extends State<StarterScreen>
       CurvedAnimation(
         parent: _controller,
         curve: const Interval(
-          0.28,
-          0.40,
+          0.75,
+          0.98,
           curve: Curves.easeIn,
         ),
       ),
@@ -142,7 +142,7 @@ class _StarterScreenState extends State<StarterScreen>
                         children: [
                           // Mantém os logos nas mesmas posições da WelcomeScreen.
                           Transform.translate(
-                            offset: const Offset(0, -73),
+                            offset: const Offset(0, -10),
                             child: SizedBox(
                               height: 270,
                               child: Stack(
@@ -172,7 +172,7 @@ class _StarterScreenState extends State<StarterScreen>
                                     child: Transform.translate(
                                       // Compensa o deslocamento animado para que,
                                       // ao terminar, a logo fique na posição final.
-                                      offset: Offset(0, 235 + _logoPosition.value),
+                                      offset: Offset(0, 180 + _logoPosition.value),
                                       child: Transform.scale(
                                         scale: _logoScale.value,
                                         child: Image.asset(

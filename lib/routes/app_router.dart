@@ -71,9 +71,22 @@ class AppRouter {
   }
 
   PageRoute<T> _pageRoute<T>(Widget page, RouteSettings settings) {
-    return MaterialPageRoute<T>(
+    return PageRouteBuilder<T>(
       settings: settings,
-      builder: (_) => page,
+      transitionDuration: const Duration(milliseconds: 180),
+      reverseTransitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: child,
+        );
+      },
     );
   }
 }

@@ -26,8 +26,18 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
   List<JobFunction> _functions = [];
   final _fnNameController = TextEditingController();
   final _fnDeptController = TextEditingController(text: 'Folks RH - Recrutamento & Seleção');
-  String _newFnTipo = 'analista';
-  UserPermissions _newFnPermissions = UserPermissions.forTipo('analista');
+  final String _newFnTipo = 'assistente';
+  final UserPermissions _newFnPermissions = const UserPermissions(
+    clientes: true,
+    tarefas: true,
+    notificacoes: true,
+    funcionarios: false,
+    criarTarefas: false,
+    editarTarefas: false,
+    excluirTarefas: false,
+    alterarStatus: true,
+    verDesempenho: false,
+  );
   bool _isCreatingFn = false;
 
   static const List<Map<String, String>> _niveis = [
@@ -82,6 +92,20 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
     if (_funcionarios.isEmpty) return;
     final target = _funcionarios[_selectedIndex];
     final id = target.id ?? (_selectedIndex + 1);
+    final isSelf = UserSession.currentOrNull?.id != null &&
+        target.id == UserSession.currentOrNull?.id;
+
+    if (isSelf && (!_editingPermissions.funcionarios || _editingTipo != 'admin')) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Você não pode remover seu próprio acesso de administrador.'),
+          backgroundColor: Colors.redAccent.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     setState(() => _isSaving = true);
     final updated = await ApiService.salvarPermissoes(
@@ -99,13 +123,70 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
     });
 
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Permissões de ${target.name} salvas com sucesso no MySQL!'),
-        backgroundColor: AppColors.successGreen,
-        behavior: SnackBarBehavior.floating,
+    if (updated != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Permissões de ${target.name} salvas com sucesso!'),
+          backgroundColor: AppColors.successGreen,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            FuncionarioService.lastError ??
+                'Não foi possível salvar as permissões de ${target.name}.',
+          ),
+          backgroundColor: Colors.redAccent.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _excluirFuncao(JobFunction fn) async {
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.bgModal,
+        title: const Text(
+          'Excluir função',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Deseja excluir a função "${fn.nome}"?',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCELAR', style: TextStyle(color: Colors.white70)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent.shade700),
+            child: const Text('EXCLUIR', style: TextStyle(color: Colors.white)),
+          ),
+        ],
       ),
     );
+    if (confirmou != true) return;
+
+    final ok = await ApiService.excluirFuncao(fn.id);
+    if (!mounted) return;
+    if (ok) {
+      setState(() {
+        _functions = List.from(FunctionSession.functions);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Função "${fn.nome}" excluída.'),
+          backgroundColor: AppColors.primaryNavy,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _createFunction() async {
@@ -502,7 +583,7 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
                 )
               : const Icon(Icons.save_outlined, color: Colors.white),
           label: Text(
-            _isSaving ? 'SALVANDO NO BANCO...' : 'SALVAR PERMISSÕES NO MYSQL',
+            _isSaving ? 'SALVANDO...' : 'SALVAR PERMISSÕES',
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,
@@ -551,30 +632,6 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: _newFnTipo,
-                dropdownColor: AppColors.bgCard,
-                decoration: AppColors.darkInputDecoration(
-                  labelText: 'Nível Base de Permissão',
-                  prefixIcon: Icons.badge_outlined,
-                ),
-                style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                items: _niveis
-                    .map((n) => DropdownMenuItem(
-                          value: n['value'],
-                          child: Text(n['label']!, style: const TextStyle(color: Colors.white)),
-                        ))
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    setState(() {
-                      _newFnTipo = val;
-                      _newFnPermissions = UserPermissions.forTipo(val);
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 10),
               TextField(
                 controller: _fnDeptController,
                 style: const TextStyle(color: Colors.white, fontSize: 13.5),
@@ -582,6 +639,11 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
                   labelText: 'Setor / Departamento',
                   prefixIcon: Icons.business_outlined,
                 ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Obs.: novas contas sempre iniciam com permissões básicas; o administrador libera acessos extras depois.',
+                style: TextStyle(color: Colors.white54, fontSize: 11),
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
@@ -605,7 +667,7 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
         ),
         const SizedBox(height: 16),
         const Text(
-          'FUNÇÕES ATIVAS NO BANCO DE DADOS:',
+          'FUNÇÕES CADASTRADAS:',
           style: TextStyle(
             color: Colors.white70,
             fontSize: 12,
@@ -616,7 +678,7 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
         const SizedBox(height: 8),
         ..._functions.map((fn) => Container(
               margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.bgCard,
                 borderRadius: BorderRadius.circular(10),
@@ -639,11 +701,16 @@ class _FuncionariosScreenState extends State<FuncionariosScreen> {
                           ),
                         ),
                         Text(
-                          '${fn.departamento} • ${fn.tipo.toUpperCase()}',
+                          fn.departamento,
                           style: const TextStyle(color: Colors.white54, fontSize: 11),
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                    tooltip: 'Excluir função',
+                    onPressed: () => _excluirFuncao(fn),
                   ),
                 ],
               ),

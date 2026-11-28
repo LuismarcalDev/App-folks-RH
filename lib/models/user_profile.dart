@@ -1,3 +1,5 @@
+import 'dart:convert';
+import '../services/session_storage.dart';
 import 'permissao.dart';
 
 export 'cliente.dart';
@@ -104,6 +106,44 @@ class UserProfile {
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
+  Map<String, dynamic> toStorageJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'tipo': tipo,
+        'role': role,
+        'department': department,
+        'phone': phone,
+        'bio': bio,
+        'avatarChoice': avatarChoice.name,
+        'permissions': permissions.toJson(),
+      };
+
+  factory UserProfile.fromStorageJson(Map<String, dynamic> json) {
+    final tipo = (json['tipo']?.toString().toLowerCase() ?? 'assistente').trim();
+    final avatarName = json['avatarChoice']?.toString();
+    final avatar = AvatarChoice.values.firstWhere(
+      (a) => a.name == avatarName,
+      orElse: () => AvatarChoice.person,
+    );
+    final permMap = json['permissions'] is Map<String, dynamic>
+        ? json['permissions'] as Map<String, dynamic>
+        : <String, dynamic>{};
+
+    return UserProfile(
+      id: json['id'] is int ? json['id'] as int : int.tryParse(json['id']?.toString() ?? ''),
+      name: json['name']?.toString() ?? 'Funcionário Folks',
+      email: json['email']?.toString() ?? '',
+      tipo: tipo,
+      role: json['role']?.toString() ?? roleLabelForTipo(tipo),
+      department: json['department']?.toString() ?? departmentForTipo(tipo),
+      phone: json['phone']?.toString() ?? '',
+      bio: json['bio']?.toString() ?? '',
+      avatarChoice: avatar,
+      permissions: UserPermissions.fromJson(permMap, fallbackTipo: tipo),
+    );
+  }
+
   UserProfile copyWith({
     int? id,
     String? name,
@@ -131,8 +171,9 @@ class UserProfile {
   }
 }
 
-/// Sessão do funcionário logado — sem usuários fixos de teste
+/// Sessão do funcionário logado — persistida localmente até logout explícito
 class UserSession {
+  static const String _storageKey = 'folks_logged_user_v1';
   static UserProfile? _current;
 
   static UserProfile? get currentOrNull => _current;
@@ -168,8 +209,23 @@ class UserSession {
 
   static List<UserProfile> allUsers = [];
 
-  static void setCurrent(UserProfile profile) {
-    _current = profile;
+  /// Restaura a sessão salva no dispositivo ao abrir o app
+  static Future<void> restoreSession() async {
+    try {
+      final raw = await SessionStorage.read(_storageKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final profile = UserProfile.fromStorageJson(decoded);
+        _current = profile;
+        _syncAllUsers(profile);
+      }
+    } catch (_) {
+      // Ignora cache corrompido e mantém deslogado
+    }
+  }
+
+  static void _syncAllUsers(UserProfile profile) {
     final idx = allUsers.indexWhere(
       (u) =>
           (profile.id != null && u.id == profile.id) ||
@@ -182,7 +238,18 @@ class UserSession {
     }
   }
 
-  static void logout() {
+  static Future<void> _persistProfile(UserProfile profile) async {
+    await SessionStorage.write(_storageKey, jsonEncode(profile.toStorageJson()));
+  }
+
+  static void setCurrent(UserProfile profile) {
+    _current = profile;
+    _syncAllUsers(profile);
+    _persistProfile(profile);
+  }
+
+  static Future<void> logout() async {
     _current = null;
+    await SessionStorage.delete(_storageKey);
   }
 }

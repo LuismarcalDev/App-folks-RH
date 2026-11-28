@@ -145,7 +145,7 @@ class _CreateTaskModalState extends State<CreateTaskModal> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Erro ao salvar a tarefa no banco de dados.'),
+          content: const Text('Não foi possível salvar a tarefa.'),
           backgroundColor: Colors.redAccent.shade700,
           behavior: SnackBarBehavior.floating,
         ),

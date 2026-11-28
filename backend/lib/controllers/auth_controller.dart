@@ -4,6 +4,7 @@ import '../services/usuario_service.dart';
 import '../utils/api_response.dart';
 
 class AuthController {
+  static const String codigoEmpresa = '293570';
   final UsuarioService _usuarioService = UsuarioService();
 
   Future<Response> login(Request request) async {
@@ -37,7 +38,39 @@ class AuthController {
         return ApiResponse.badRequest('O corpo da requisição não pode estar vazio.');
       }
 
-      final usuarioModel = UsuarioModel.fromJson(body);
+      final codigoInformado =
+          (body['codigo_utilizado'] ?? body['codigoUtilizado'])?.toString().trim();
+      if (codigoInformado != codigoEmpresa) {
+        return ApiResponse.badRequest(
+          'Código de autenticação da empresa inválido.',
+        );
+      }
+
+      const permissoesBasicas = PermissoesUsuario(
+        clientes: true,
+        tarefas: true,
+        notificacoes: true,
+        funcionarios: false,
+        criarTarefas: false,
+        editarTarefas: false,
+        excluirTarefas: false,
+        alterarStatus: true,
+        verDesempenho: false,
+      );
+
+      final parsed = UsuarioModel.fromJson(body);
+      final usuarioModel = UsuarioModel(
+        nome: parsed.nome,
+        tipo: 'assistente',
+        funcaoNome: parsed.funcaoNome,
+        setorId: parsed.setorId,
+        email: parsed.email,
+        telefone: parsed.telefone,
+        senha: parsed.senha,
+        codigoAutenticacaoId: parsed.codigoAutenticacaoId,
+        codigoUtilizado: codigoInformado,
+        permissoes: permissoesBasicas,
+      );
       final usuarioCadastrado = await _usuarioService.cadastrar(usuarioModel);
 
       return ApiResponse.created({

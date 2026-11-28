@@ -56,7 +56,30 @@ class UsuarioService {
     );
   }
 
+  Future<bool> existeEmail(String email, {int? ignorarId}) async {
+    final conn = await Database.getConnection();
+    final emailNorm = email.trim().toLowerCase();
+    final res = ignorarId != null
+        ? await conn.execute(
+            'SELECT Id FROM usuarios WHERE LOWER(E_mail) = :email AND Id != :id LIMIT 1;',
+            {'email': emailNorm, 'id': ignorarId},
+          )
+        : await conn.execute(
+            'SELECT Id FROM usuarios WHERE LOWER(E_mail) = :email LIMIT 1;',
+            {'email': emailNorm},
+          );
+    return res.rows.isNotEmpty;
+  }
+
   Future<UsuarioModel> cadastrar(UsuarioModel usuario) async {
+    final emailTrim = usuario.email.trim();
+    if (emailTrim.isEmpty) {
+      throw ArgumentError('O e-mail é obrigatório.');
+    }
+    if (await existeEmail(emailTrim)) {
+      throw ArgumentError('Já existe uma conta cadastrada com este e-mail.');
+    }
+
     final conn = await Database.getConnection();
     final senhaCriptografada = gerarHashSenha(usuario.senha ?? '1234');
 
@@ -245,6 +268,49 @@ class UsuarioService {
       'desempenho': permissoes.verDesempenho ? 1 : 0,
       'gerenciar': permissoes.funcionarios ? 1 : 0,
     });
+
+    return buscarPorId(usuarioId);
+  }
+
+  Future<UsuarioModel?> atualizarPerfil(
+    int usuarioId, {
+    required String nome,
+    required String email,
+    String? telefone,
+    String? funcaoNome,
+  }) async {
+    final nomeTrim = nome.trim();
+    final emailTrim = email.trim();
+    if (nomeTrim.isEmpty) {
+      throw ArgumentError('O nome não pode ficar vazio.');
+    }
+    if (emailTrim.isEmpty) {
+      throw ArgumentError('O e-mail não pode ficar vazio.');
+    }
+    if (await existeEmail(emailTrim, ignorarId: usuarioId)) {
+      throw ArgumentError('Já existe outro usuário utilizando este e-mail.');
+    }
+
+    final conn = await Database.getConnection();
+    await conn.execute(
+      '''
+      UPDATE usuarios
+      SET Nome = :nome,
+          E_mail = :email,
+          Telefone = COALESCE(:telefone, Telefone),
+          Funcao_Nome = COALESCE(:funcaoNome, Funcao_Nome)
+      WHERE Id = :id;
+      ''',
+      {
+        'nome': nomeTrim,
+        'email': emailTrim,
+        'telefone': telefone?.trim(),
+        'funcaoNome': (funcaoNome != null && funcaoNome.trim().isNotEmpty)
+            ? funcaoNome.trim()
+            : null,
+        'id': usuarioId,
+      },
+    );
 
     return buscarPorId(usuarioId);
   }

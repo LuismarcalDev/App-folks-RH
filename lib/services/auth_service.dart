@@ -4,8 +4,24 @@ import '../models/user_profile.dart';
 import 'api_service.dart';
 
 class AuthService {
-  /// Realiza login autenticando diretamente no Backend MySQL
+  static String? lastError;
+
+  static String? _extractError(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        final msg = decoded['erro'] ?? decoded['mensagem'] ?? decoded['message'];
+        if (msg != null && msg.toString().trim().isNotEmpty) {
+          return msg.toString().trim();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Realiza login autenticando diretamente no servidor
   static Future<UserProfile?> login(String login, String senha) async {
+    lastError = null;
     try {
       final response = await http
           .post(
@@ -25,13 +41,15 @@ class AuthService {
         UserSession.setCurrent(profile);
         return profile;
       }
+      lastError = _extractError(response.body) ??
+          'Login ou senha incorretos. Verifique suas credenciais.';
     } catch (e) {
-      // Falha na requisição de rede ou backend indisponível
+      lastError = 'Não foi possível conectar ao servidor. Verifique sua rede.';
     }
     return null;
   }
 
-  /// Cadastra novo usuário/funcionário diretamente no Backend MySQL
+  /// Cadastra novo usuário/funcionário diretamente no servidor
   static Future<UserProfile?> cadastrar({
     required String nome,
     required String email,
@@ -42,6 +60,7 @@ class AuthService {
     String? codigoUtilizado,
     UserPermissions? permissions,
   }) async {
+    lastError = null;
     final perms = permissions ?? UserPermissions.forTipo(tipo);
     final roleLabel = (funcaoNome != null && funcaoNome.trim().isNotEmpty)
         ? funcaoNome.trim()
@@ -77,8 +96,10 @@ class AuthService {
         UserSession.setCurrent(created);
         return created;
       }
+      lastError = _extractError(response.body) ??
+          'Não foi possível concluir o cadastro. Verifique os dados informados.';
     } catch (e) {
-      // Erro ao cadastrar
+      lastError = 'Não foi possível conectar ao servidor. Verifique sua rede.';
     }
     return null;
   }

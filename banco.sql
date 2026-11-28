@@ -1,10 +1,10 @@
 -- =====================================================================
 -- BANCO DE DADOS: folks (Folks RH)
--- Atualizado com todas as tabelas, permissões e dados iniciais
+-- Estrutura completa atualizada + código oficial e conta Admin
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS `folks` 
-  DEFAULT CHARACTER SET utf8mb4 
+CREATE DATABASE IF NOT EXISTS `folks`
+  DEFAULT CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
 USE `folks`;
@@ -18,7 +18,7 @@ SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO';
 DROP TABLE IF EXISTS `setor`;
 CREATE TABLE `setor` (
   `Id` int NOT NULL AUTO_INCREMENT,
-  `Descricao` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Descricao` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`Id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -29,10 +29,10 @@ DROP TABLE IF EXISTS `endereco`;
 CREATE TABLE `endereco` (
   `Id` int NOT NULL AUTO_INCREMENT,
   `CEP` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `Logradouro` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Logradouro` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Numero` int DEFAULT NULL,
-  `Bairro` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `Cidade` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Bairro` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Cidade` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Estado` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`Id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -61,16 +61,17 @@ CREATE TABLE `codigo_autenticacao` (
 DROP TABLE IF EXISTS `usuarios`;
 CREATE TABLE `usuarios` (
   `Id` int NOT NULL AUTO_INCREMENT,
-  `Nome` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Tipo` enum('admin','gestor','analista','assistente','auxiliar') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Nome` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Tipo` enum('admin','gestor','analista','assistente','auxiliar') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'assistente',
   `Funcao_Nome` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Setor_Id` int DEFAULT NULL,
-  `E_mail` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `E_mail` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Telefone` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Senha` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Codigo_Autenticacao_Id` int DEFAULT NULL,
   `Codigo_Utilizado` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`Id`),
+  UNIQUE KEY `uq_usuarios_email` (`E_mail`),
   KEY `fk_usuarios_setor` (`Setor_Id`),
   KEY `fk_usuarios_codigo_autenticacao` (`Codigo_Autenticacao_Id`),
   CONSTRAINT `fk_usuarios_codigo_autenticacao` FOREIGN KEY (`Codigo_Autenticacao_Id`) REFERENCES `codigo_autenticacao` (`Id`) ON DELETE SET NULL ON UPDATE CASCADE,
@@ -88,8 +89,8 @@ CREATE TABLE `permissoes_usuario` (
   `Notificacoes` tinyint(1) NOT NULL DEFAULT '1',
   `Funcionarios` tinyint(1) NOT NULL DEFAULT '0',
   `Criar_Tarefas` tinyint(1) NOT NULL DEFAULT '0',
-  `Editar_Tarefas` tinyint(1) NOT NULL DEFAULT '1',
-  `Excluir_Tarefas` tinyint(1) NOT NULL DEFAULT '1',
+  `Editar_Tarefas` tinyint(1) NOT NULL DEFAULT '0',
+  `Excluir_Tarefas` tinyint(1) NOT NULL DEFAULT '0',
   `Alterar_Status` tinyint(1) NOT NULL DEFAULT '1',
   `Ver_Desempenho` tinyint(1) NOT NULL DEFAULT '0',
   `Gerenciar_Permissoes` tinyint(1) NOT NULL DEFAULT '0',
@@ -103,12 +104,16 @@ CREATE TABLE `permissoes_usuario` (
 DROP TABLE IF EXISTS `funcoes`;
 CREATE TABLE `funcoes` (
   `Id` int NOT NULL AUTO_INCREMENT,
-  `Nome` varchar(120) NOT NULL,
-  `Tipo` varchar(30) NOT NULL DEFAULT 'assistente',
-  `Departamento` varchar(120) NOT NULL DEFAULT 'Folks RH - Recrutamento & Seleção',
+  `Nome` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Tipo` enum('admin','gestor','analista','assistente','auxiliar') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'assistente',
+  `Departamento` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Folks RH - Recrutamento & Seleção',
+  `Clientes` tinyint(1) NOT NULL DEFAULT '1',
+  `Tarefas` tinyint(1) NOT NULL DEFAULT '1',
+  `Notificacoes` tinyint(1) NOT NULL DEFAULT '1',
+  `Funcionarios` tinyint(1) NOT NULL DEFAULT '0',
   `Criar_Tarefas` tinyint(1) NOT NULL DEFAULT '0',
-  `Editar_Tarefas` tinyint(1) NOT NULL DEFAULT '1',
-  `Excluir_Tarefas` tinyint(1) NOT NULL DEFAULT '1',
+  `Editar_Tarefas` tinyint(1) NOT NULL DEFAULT '0',
+  `Excluir_Tarefas` tinyint(1) NOT NULL DEFAULT '0',
   `Alterar_Status` tinyint(1) NOT NULL DEFAULT '1',
   `Ver_Desempenho` tinyint(1) NOT NULL DEFAULT '0',
   `Gerenciar_Permissoes` tinyint(1) NOT NULL DEFAULT '0',
@@ -121,9 +126,9 @@ CREATE TABLE `funcoes` (
 DROP TABLE IF EXISTS `clientes`;
 CREATE TABLE `clientes` (
   `Id` int NOT NULL AUTO_INCREMENT,
-  `Nome` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Nome` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `CPF_CNPJ` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `E_mail` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `E_mail` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Endereco_Id` int DEFAULT NULL,
   `Telefone` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Data_Criacao` date DEFAULT NULL,
@@ -138,7 +143,7 @@ CREATE TABLE `clientes` (
 DROP TABLE IF EXISTS `tarefas`;
 CREATE TABLE `tarefas` (
   `Id` int NOT NULL AUTO_INCREMENT,
-  `Titulo` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Titulo` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `Clientes_Id` int DEFAULT NULL,
   `Usuarios_Id` int DEFAULT NULL,
   `Descricao` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -164,7 +169,7 @@ CREATE TABLE `log_tarefa` (
   `Id` int NOT NULL AUTO_INCREMENT,
   `Tarefas_Id` int NOT NULL,
   `Acao` enum('criada','atualizada','concluida','cancelada','reativada') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Descricao` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Descricao` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Data_Criacao` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`Id`),
   KEY `fk_log_tarefa_tarefa` (`Tarefas_Id`),
@@ -181,7 +186,7 @@ CREATE TABLE `desempenho` (
   `Tarefas_Concluidas` int DEFAULT '0',
   `Tempo_Medio` float DEFAULT '0',
   `Nota_Geral` int DEFAULT NULL,
-  `Comentario` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Comentario` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `Data_Avaliacao` date DEFAULT NULL,
   PRIMARY KEY (`Id`),
   KEY `fk_desempenho_usuario` (`Usuarios_Id`),
@@ -206,49 +211,37 @@ CREATE TABLE `notificacoes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
--- DADOS INICIAIS (SEED)
+-- DADOS INICIAIS (Código oficial + Admin + Setores/Funções base)
 -- =====================================================================
 
--- Setores
-INSERT INTO `setor` (`Id`, `Descricao`) VALUES 
+-- Código oficial de autenticação da empresa
+INSERT INTO `codigo_autenticacao` (`Id`, `Codigo`, `Descricao`, `Limite_Usos`, `Ativo`) VALUES
+(1, '293570', 'Código oficial da empresa Folks RH', 9999, 1);
+
+-- Setores base
+INSERT INTO `setor` (`Id`, `Descricao`) VALUES
 (1, 'Recursos Humanos'),
 (2, 'Tecnologia da Informação'),
 (3, 'Financeiro'),
 (4, 'Comercial');
 
--- Funções / Cargos
-INSERT INTO `funcoes` (`Id`, `Nome`, `Tipo`, `Departamento`, `Criar_Tarefas`, `Editar_Tarefas`, `Excluir_Tarefas`, `Alterar_Status`, `Ver_Desempenho`, `Gerenciar_Permissoes`) VALUES
-(1, 'Gestor de RH', 'gestor', 'Recursos Humanos', 1, 1, 1, 1, 1, 1),
-(2, 'Analista de RH', 'analista', 'Recursos Humanos', 1, 1, 0, 1, 1, 0),
-(3, 'Assistente de RH', 'assistente', 'Recursos Humanos', 0, 1, 0, 1, 0, 0);
+-- Funções / Cargos base (novas contas entram com permissões básicas)
+INSERT INTO `funcoes` (`Id`, `Nome`, `Tipo`, `Departamento`) VALUES
+(1, 'Gestor de RH', 'assistente', 'Recursos Humanos'),
+(2, 'Analista de RH', 'assistente', 'Recursos Humanos'),
+(3, 'Assistente de RH', 'assistente', 'Recursos Humanos');
 
--- Usuário Admin (senha: admin)
--- Hash sha256 de 'admin': 8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918
-INSERT INTO `usuarios` (`Id`, `Nome`, `Tipo`, `Funcao_Nome`, `Setor_Id`, `E_mail`, `Telefone`, `Senha`) VALUES
-(1, 'Admin Folks', 'gestor', 'Gestor de RH', 1, 'admin@folks.com', '11999999999', '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918');
+-- Conta Administrador (e-mail: luis@gmail.com | senha: 123456)
+-- Hash SHA-256 de '123456': 8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92
+INSERT INTO `usuarios` (`Id`, `Nome`, `Tipo`, `Funcao_Nome`, `E_mail`, `Senha`, `Codigo_Autenticacao_Id`, `Codigo_Utilizado`) VALUES
+(1, 'Luis', 'admin', 'Administrador', 'luis@gmail.com', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 1, '293570');
 
--- Permissões do Admin
-INSERT INTO `permissoes_usuario` (`Usuario_Id`, `Clientes`, `Tarefas`, `Notificacoes`, `Funcionarios`, `Criar_Tarefas`, `Editar_Tarefas`, `Excluir_Tarefas`, `Alterar_Status`, `Ver_Desempenho`, `Gerenciar_Permissoes`) VALUES
+-- Permissões totais do Administrador
+INSERT INTO `permissoes_usuario` (
+  `Usuario_Id`, `Clientes`, `Tarefas`, `Notificacoes`, `Funcionarios`,
+  `Criar_Tarefas`, `Editar_Tarefas`, `Excluir_Tarefas`, `Alterar_Status`, `Ver_Desempenho`, `Gerenciar_Permissoes`
+) VALUES
 (1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
-
--- Clientes Iniciais
-INSERT INTO `clientes` (`Id`, `Nome`, `CPF_CNPJ`, `E_mail`, `Telefone`, `Data_Criacao`) VALUES
-(1, 'Google Brasil', '06.990.590/0001-23', 'contato@google.com.br', '1123456789', CURDATE()),
-(2, 'Tech Solutions Ltda', '12.345.678/0001-90', 'rh@techsolutions.com', '11987654321', CURDATE());
-
--- Tarefas Iniciais
-INSERT INTO `tarefas` (`Id`, `Titulo`, `Usuarios_Id`, `Clientes_Id`, `Descricao`, `Status`, `Prioridade`, `Data_Vencimento`, `Data_Criacao`, `Gestor_Nome`, `Visualizado`) VALUES
-(1, 'ENTREVISTA - SENIOR', 1, 1, 'Cargo de auxiliar de administrador senior.', 'em_andamento', 'alta', '2026-08-25', '2h', 'Admin Folks', 1),
-(2, 'AVALIAÇÃO DE DESEMPENHO', 1, 2, 'Análise trimestral de metas da equipe técnica.', 'em_andamento', 'alta', '2026-08-28', '5h', 'Admin Folks', 1),
-(3, 'TRIAGEM DE CURRÍCULOS', 1, 1, 'Seleção inicial para vaga de Desenvolvedor Flutter.', 'pendente', 'media', '2026-08-30', '1d', 'Admin Folks', 0),
-(4, 'FEEDBACK ONBOARDING', 1, 2, 'Alinhamento com novos contratados do time comercial.', 'concluida', 'baixa', '2026-09-02', '2d', 'Admin Folks', 0);
-
--- Logs iniciais
-INSERT INTO `log_tarefa` (`Tarefas_Id`, `Acao`, `Descricao`) VALUES
-(1, 'criada', 'Tarefa criada por Admin Folks'),
-(2, 'criada', 'Tarefa criada por Admin Folks'),
-(3, 'criada', 'Tarefa criada por Admin Folks'),
-(4, 'concluida', 'Tarefa finalizada com sucesso');
 
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
 SET SQL_MODE=@OLD_SQL_MODE;
