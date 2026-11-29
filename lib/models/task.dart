@@ -78,6 +78,7 @@ class Task {
   final String description;
   final TaskPriority priority;
   final String dueDate;
+  final String? completedAt;
   final String timeAgo;
   final String managerName;
   final String managerInitials;
@@ -94,6 +95,7 @@ class Task {
     required this.description,
     required this.priority,
     required this.dueDate,
+    this.completedAt,
     required this.timeAgo,
     required this.managerName,
     required this.managerInitials,
@@ -113,6 +115,7 @@ class Task {
       description: (json['description'] ?? 'Sem descrição cadastrada.').toString(),
       priority: TaskPriority.fromBackend(json['priority']?.toString()),
       dueDate: (json['dueDate'] ?? '25/08/2026').toString(),
+      completedAt: json['completedAt']?.toString(),
       timeAgo: (json['timeAgo'] ?? 'Agora').toString(),
       managerName: manager,
       managerInitials: (json['managerInitials'] ?? initialsFromName(manager)).toString(),
@@ -131,6 +134,7 @@ class Task {
       'description': description,
       'priority': priority.backendKey,
       'dueDate': dueDate,
+      'completedAt': completedAt,
       'timeAgo': timeAgo,
       'managerName': managerName,
       'managerInitials': managerInitials,
@@ -142,12 +146,48 @@ class Task {
     };
   }
 
+  static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Data limite (apenas ano/mês/dia)
+  DateTime get dueDateOnly => _dateOnly(parseDate(dueDate));
+
+  /// Data em que a tarefa foi concluída (ou hoje como fallback se concluída sem data gravada)
+  DateTime? get completedDateOnly {
+    if (status != TaskStatus.concluido) return null;
+    if (completedAt != null && completedAt!.trim().isNotEmpty) {
+      return _dateOnly(parseDate(completedAt!));
+    }
+    return _dateOnly(DateTime.now());
+  }
+
+  /// Entregue dentro do prazo (concluída na data limite ou antes de expirar)
+  bool get isCompletedOnTime {
+    if (status != TaskStatus.concluido) return false;
+    final done = completedDateOnly!;
+    return !done.isAfter(dueDateOnly);
+  }
+
+  /// Concluída após o prazo de vencimento
+  bool get isCompletedLate {
+    if (status != TaskStatus.concluido) return false;
+    final done = completedDateOnly!;
+    return done.isAfter(dueDateOnly);
+  }
+
+  /// Em aberto e já expirada (prazo vencido)
+  bool get isOverdue {
+    if (status == TaskStatus.concluido) return false;
+    return _dateOnly(DateTime.now()).isAfter(dueDateOnly);
+  }
+
   Task copyWith({
     String? id,
     String? title,
     String? description,
     TaskPriority? priority,
     String? dueDate,
+    String? completedAt,
+    bool clearCompletedAt = false,
     String? timeAgo,
     String? managerName,
     String? managerInitials,
@@ -164,6 +204,7 @@ class Task {
       description: description ?? this.description,
       priority: priority ?? this.priority,
       dueDate: dueDate ?? this.dueDate,
+      completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       timeAgo: timeAgo ?? this.timeAgo,
       managerName: managerName ?? this.managerName,
       managerInitials: managerInitials ?? this.managerInitials,

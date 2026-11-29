@@ -38,7 +38,7 @@ class TarefaService {
   Future<List<Map<String, dynamic>>> listarTodas() async {
     final conn = await Database.getConnection();
     const sql = '''
-      SELECT t.Id, t.Titulo, t.Descricao, t.Status, t.Prioridade, t.Data_Vencimento, t.Data_Criacao, 
+      SELECT t.Id, t.Titulo, t.Descricao, t.Status, t.Prioridade, t.Data_Vencimento, t.Data_Conclusao, t.Data_Criacao, 
              t.Gestor_Nome, t.Visualizado, t.Usuarios_Id, t.Clientes_Id,
              c.Nome AS Cliente_Nome, u.Nome AS Usuario_Nome
       FROM tarefas t
@@ -69,9 +69,10 @@ class TarefaService {
         : int.tryParse(data['clientId']?.toString() ?? '');
     final clientName = data['clientName']?.toString().trim();
 
-    const sql = '''
-      INSERT INTO tarefas (Titulo, Usuarios_Id, Clientes_Id, Descricao, Status, Prioridade, Data_Vencimento, Data_Criacao, Gestor_Nome, Visualizado)
-      VALUES (:titulo, :uid, :cid, :desc, :status, :prio, :venc, 'Agora', :gestor, 1);
+    final isConcluida = status == 'concluida';
+    final sql = '''
+      INSERT INTO tarefas (Titulo, Usuarios_Id, Clientes_Id, Descricao, Status, Prioridade, Data_Vencimento, Data_Conclusao, Data_Criacao, Gestor_Nome, Visualizado)
+      VALUES (:titulo, :uid, :cid, :desc, :status, :prio, :venc, ${isConcluida ? 'CURDATE()' : 'NULL'}, 'Agora', :gestor, 1);
     ''';
 
     final res = await conn.execute(sql, {
@@ -139,13 +140,14 @@ class TarefaService {
         : int.tryParse(data['clientId']?.toString() ?? '');
     final clientName = data['clientName']?.toString().trim();
 
-    const sql = '''
+    final sql = '''
       UPDATE tarefas
       SET Titulo = :titulo,
           Descricao = :desc,
           Status = :status,
           Prioridade = :prio,
           Data_Vencimento = :venc,
+          Data_Conclusao = ${status == 'concluida' ? 'COALESCE(Data_Conclusao, CURDATE())' : 'NULL'},
           Gestor_Nome = :gestor,
           Usuarios_Id = :uid,
           Clientes_Id = :cid
@@ -222,7 +224,9 @@ class TarefaService {
     final anterior = await _buscarResumo(id);
 
     await conn.execute(
-      'UPDATE tarefas SET Status = :status WHERE Id = :id;',
+      status == 'concluida'
+          ? 'UPDATE tarefas SET Status = :status, Data_Conclusao = COALESCE(Data_Conclusao, CURDATE()) WHERE Id = :id;'
+          : 'UPDATE tarefas SET Status = :status, Data_Conclusao = NULL WHERE Id = :id;',
       {'id': id, 'status': status},
     );
 

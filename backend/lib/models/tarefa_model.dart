@@ -7,6 +7,7 @@ class TarefaModel {
   final String status;
   final String priority;
   final String dueDate;
+  final String? completedAt;
   final String timeAgo;
   final String managerName;
   final String managerInitials;
@@ -22,6 +23,7 @@ class TarefaModel {
     required this.status,
     required this.priority,
     required this.dueDate,
+    this.completedAt,
     required this.timeAgo,
     required this.managerName,
     required this.managerInitials,
@@ -62,6 +64,7 @@ class TarefaModel {
 
   factory TarefaModel.fromRow(ResultSetRow row) {
     final manager = row.colByName('Gestor_Nome') ?? row.colByName('Usuario_Nome') ?? 'LUIS FELIPPE';
+    final rawConclusao = row.colByName('Data_Conclusao');
     return TarefaModel(
       id: row.colByName('Id') ?? '1',
       title: row.colByName('Titulo') ?? '',
@@ -69,6 +72,9 @@ class TarefaModel {
       status: row.colByName('Status') ?? 'em_andamento',
       priority: row.colByName('Prioridade') ?? 'alta',
       dueDate: formatDateToBr(row.colByName('Data_Vencimento')),
+      completedAt: (rawConclusao != null && rawConclusao.trim().isNotEmpty)
+          ? formatDateToBr(rawConclusao)
+          : null,
       timeAgo: row.colByName('Data_Criacao') ?? 'Agora',
       managerName: manager,
       managerInitials: initialsFromName(manager),
@@ -87,6 +93,7 @@ class TarefaModel {
       'status': status,
       'priority': priority,
       'dueDate': dueDate,
+      'completedAt': completedAt,
       'timeAgo': timeAgo,
       'managerName': managerName,
       'managerInitials': managerInitials,

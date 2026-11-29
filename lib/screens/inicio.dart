@@ -10,7 +10,6 @@ import '../widgets/custom_badges.dart';
 import '../widgets/edit_task_modal.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_details_modal.dart';
-import 'clientes.dart';
 import 'desempenho_screen.dart';
 import 'notificacao.dart';
 import 'tarefas.dart';
@@ -183,11 +182,11 @@ class _InicioScreenState extends State<InicioScreen> with WidgetsBindingObserver
   void _selecionarAba(int index) {
     setState(() {
       _currentIndex = index;
-      if (index == 4) {
+      if (index == 3) {
         _notifRefreshTrigger++;
       }
     });
-    if (index == 4) {
+    if (index == 3) {
       _atualizarContadorNotificacoes();
     }
   }
@@ -237,7 +236,13 @@ class _InicioScreenState extends State<InicioScreen> with WidgetsBindingObserver
           setState(() {
             final idx = _tasks.indexWhere((t) => t.id == task.id);
             if (idx != -1) {
-              _tasks[idx] = _tasks[idx].copyWith(status: newStatus);
+              _tasks[idx] = _tasks[idx].copyWith(
+                status: newStatus,
+                completedAt: newStatus == TaskStatus.concluido
+                    ? (_tasks[idx].completedAt ?? Task.formatDate(DateTime.now()))
+                    : null,
+                clearCompletedAt: newStatus != TaskStatus.concluido,
+              );
             }
           });
           _notificarAlteracaoTarefa();
@@ -257,7 +262,6 @@ class _InicioScreenState extends State<InicioScreen> with WidgetsBindingObserver
           });
         },
       ),
-      const ClientesScreen(),
       DesempenhoScreen(tasks: _tasks),
       NotificacaoScreen(
         refreshTrigger: _notifRefreshTrigger,
@@ -302,13 +306,12 @@ class _InicioScreenState extends State<InicioScreen> with WidgetsBindingObserver
                 children: [
                   Expanded(child: _buildNavItem(0, Icons.home_outlined, 'Início')),
                   Expanded(child: _buildNavItem(1, Icons.assignment_outlined, 'Tarefas')),
-                  Expanded(child: _buildNavItem(2, Icons.people_outline, 'Clientes')),
-                  Expanded(child: _buildNavItem(3, Icons.bar_chart_outlined, 'Desempenho')),
+                  Expanded(child: _buildNavItem(2, Icons.bar_chart_outlined, 'Desempenho')),
                   Expanded(
                     child: _buildNavItem(
-                      4,
+                      3,
                       Icons.notifications_none_outlined,
-                      'Avisos',
+                      'Notificações',
                       badgeCount: _unreadNotifications,
                     ),
                   ),
@@ -457,10 +460,9 @@ class _InicioScreenState extends State<InicioScreen> with WidgetsBindingObserver
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _buildModuleBadge('Clientes', perms.clientes, () => _selecionarAba(2)),
                     _buildModuleBadge('Tarefas', perms.tarefas, () => _selecionarAba(1)),
-                    _buildModuleBadge('Desempenho', perms.verDesempenho, () => _selecionarAba(3)),
-                    _buildModuleBadge('Notificações', perms.notificacoes, () => _selecionarAba(4)),
+                    _buildModuleBadge('Desempenho', perms.verDesempenho, () => _selecionarAba(2)),
+                    _buildModuleBadge('Notificações', perms.notificacoes, () => _selecionarAba(3)),
                     if (perms.funcionarios)
                       _buildModuleBadge('Funcionários', true, _abrirFuncionarios),
                   ],
@@ -492,29 +494,21 @@ class _InicioScreenState extends State<InicioScreen> with WidgetsBindingObserver
                   onTap: () => _selecionarAba(1),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildQuickAction(
-                  title: 'Clientes',
-                  icon: Icons.people_outline,
-                  onTap: () => _selecionarAba(2),
-                ),
-              ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildQuickAction(
                   title: 'Desempenho',
                   icon: Icons.bar_chart_outlined,
-                  onTap: () => _selecionarAba(3),
+                  onTap: () => _selecionarAba(2),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildQuickAction(
-                  title: 'Avisos',
+                  title: 'Notificações',
                   icon: Icons.notifications_none,
                   badgeCount: _unreadNotifications,
-                  onTap: () => _selecionarAba(4),
+                  onTap: () => _selecionarAba(3),
                 ),
               ),
             ],

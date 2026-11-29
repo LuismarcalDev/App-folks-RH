@@ -107,7 +107,13 @@ class TarefaService {
   }
 
   static Future<Task> alterarStatusTarefa(Task task, TaskStatus newStatus) async {
-    final updated = task.copyWith(status: newStatus);
+    final updated = task.copyWith(
+      status: newStatus,
+      completedAt: newStatus == TaskStatus.concluido
+          ? (task.completedAt ?? Task.formatDate(DateTime.now()))
+          : null,
+      clearCompletedAt: newStatus != TaskStatus.concluido,
+    );
     try {
       await http
           .put(
