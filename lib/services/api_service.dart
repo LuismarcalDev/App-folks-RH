@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../models/user_profile.dart';
 import 'auth_service.dart';
 import 'cliente_service.dart';
@@ -15,7 +16,12 @@ export 'tarefa_service.dart';
 
 /// Fachada unificada dos serviços da API Folks RH
 class ApiService {
-  static const String baseUrl = 'http://127.0.0.1:8081';
+  static String get baseUrl {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8081';
+    }
+    return 'http://127.0.0.1:8081';
+  }
 
   // --- Autenticação & Usuários ---
   static Future<UserProfile?> login(String login, String senha) =>
